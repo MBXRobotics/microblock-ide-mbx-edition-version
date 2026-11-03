@@ -6,6 +6,10 @@ Blockly.Python['math_change'] = function (block) {
     Blockly.VARIABLE_CATEGORY_NAME);
   return `${varName} = (${varName} if type(${varName}) in [ int, float ] else 0) + ${argument0}\n`;
 };
+// This Blockly version looks in forBlock first, so register the version above there too.
+// Otherwise Blockly's own math_change is used, which writes "from numbers import Number"
+// (MicroPython has no 'numbers' module -> the program stops with ImportError).
+if (Blockly.Python.forBlock) Blockly.Python.forBlock['math_change'] = Blockly.Python['math_change'];
 
 Blockly.Python['random_seed'] = function(block) {
   Blockly.Python.definitions_['import_random'] = 'import random';

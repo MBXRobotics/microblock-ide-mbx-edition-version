@@ -324,11 +324,11 @@ addBoard({
                 },
 
                 {
-                    name: "Matrix",
+                    name: "Dot Display",
                     icon: `../kidbright32/images/matrix.png`,
                     color: "#e64c3c",
                     blocks: [
-                        "display_custom", // matrix show [picture] - first
+                        "display_custom", // LED 16x8 show [picture] - first
                         {
                             xml: `
                                 <block type="display_show">
@@ -1146,7 +1146,7 @@ addBoard({
                 {
                     name: "Function",
                     icon: `/images/icon/jigsaw.png`,
-                    color: "#17A589",
+                    color: "#E84393",
                     blocks: "PROCEDURE"
                 },
                 {

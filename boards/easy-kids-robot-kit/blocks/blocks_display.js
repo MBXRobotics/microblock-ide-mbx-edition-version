@@ -2,7 +2,7 @@ Blockly.defineBlocksWithJsonArray([
 
   {
     "type": "display_show",
-    "message0": "matrix show 2-chars %1",
+    "message0": "LED 16x8 show 2-chars %1",
     "args0": [
       { "type": "input_value", "name": "value" }
     ],
@@ -15,7 +15,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_scroll",
-    "message0": "matrix show scroll %1",
+    "message0": "LED 16x8 show scroll %1",
     "args0": [
       { "type": "input_value", "name": "value" }
     ],
@@ -28,7 +28,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_firework",
-    "message0": "matrix Show firework speed %1 ms",
+    "message0": "LED 16x8 show firework speed %1 ms",
     "args0": [
       { "type": "input_value", "name": "speed", "check": "Number" }
     ],
@@ -41,7 +41,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_rainfall",
-    "message0": "matrix Show rainfall frames %1 speed %2 ms",
+    "message0": "LED 16x8 show rainfall frames %1 speed %2 ms",
     "args0": [
       { "type": "input_value", "name": "frames", "check": "Number" },
       { "type": "input_value", "name": "speed", "check": "Number" }
@@ -55,7 +55,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
   "type": "display_dot_at",
-  "message0": "matrix Show at x %1 y %2 %3",
+  "message0": "LED 16x8 show at x %1 y %2 %3",
   "args0": [
     { "type": "input_value", "name": "x", "check": "Number" },
     { "type": "input_value", "name": "y", "check": "Number" },
@@ -78,7 +78,7 @@ Blockly.defineBlocksWithJsonArray([
 
   {
     "type": "display_arrow",
-    "message0": "matrix show arrow %1",
+    "message0": "LED 16x8 show arrow %1",
     "args0": [
       {
         "type": "field_dropdown",
@@ -101,7 +101,7 @@ Blockly.defineBlocksWithJsonArray([
 
   {
     "type": "display_clear",
-    "message0": "matrix clear",
+    "message0": "LED 16x8 clear",
     "inputsInline": true,
     "previousStatement": null,
     "nextStatement": null,
@@ -113,7 +113,7 @@ Blockly.defineBlocksWithJsonArray([
   // ===== Ported from KidBright32 Display =====
   {
     "type": "display_custom",
-    "message0": "matrix show %1 %2",
+    "message0": "LED 16x8 show %1 %2",
     "args0": [
       { "type": "input_dummy" },
       { "type": "field_dotmatrix", "name": "value" }
@@ -127,7 +127,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_show4x8",
-    "message0": "matrix show number %1",
+    "message0": "LED 16x8 show number %1",
     "args0": [
       { "type": "input_value", "name": "value" }
     ],
@@ -140,7 +140,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_left_show",
-    "message0": "matrix left show number %1",
+    "message0": "LED 16x8 left show number %1",
     "args0": [
       { "type": "input_value", "name": "value", "check": "Number" }
     ],
@@ -153,7 +153,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_right_show",
-    "message0": "matrix right show number %1",
+    "message0": "LED 16x8 right show number %1",
     "args0": [
       { "type": "input_value", "name": "value", "check": "Number" }
     ],
@@ -166,7 +166,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_plot",
-    "message0": "matrix plot %1",
+    "message0": "LED 16x8 plot %1",
     "args0": [
       { "type": "input_value", "name": "value", "check": "Number" }
     ],
@@ -179,7 +179,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_dot_show",
-    "message0": "matrix dot at %1 (x: %2 , y: %3) turn on",
+    "message0": "LED 16x8 dot at %1 (x: %2 , y: %3) turn on",
     "args0": [
       { "type": "input_dummy" },
       { "type": "input_value", "name": "x", "check": "Number" },
@@ -193,7 +193,7 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     "type": "display_dot_hide",
-    "message0": "matrix dot at %1 (x: %2 , y: %3) turn off",
+    "message0": "LED 16x8 dot at %1 (x: %2 , y: %3) turn off",
     "args0": [
       { "type": "input_dummy" },
       { "type": "input_value", "name": "x", "check": "Number" },
