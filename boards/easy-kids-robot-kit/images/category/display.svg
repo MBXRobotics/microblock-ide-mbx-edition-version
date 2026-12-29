@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- MBX icon: Display -->
+
+  <rect x="4" y="6" width="56" height="44" rx="6" fill="#263238"/>
+  <rect x="9" y="11" width="46" height="34" rx="2" fill="#3498DB"/>
+  <circle cx="21" cy="21" r="5" fill="#FFEB3B"/>
+  <path d="M9 45 L24 28 L33 37 L40 30 L55 45 Z" fill="#2ECC71"/>
+  <rect x="27" y="50" width="10" height="5" fill="#263238"/>
+  <rect x="18" y="55" width="28" height="5" rx="2.5" fill="#263238"/>
+</svg>

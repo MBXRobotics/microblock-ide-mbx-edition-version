@@ -1,80 +1,66 @@
-
+// =====================================================
+// MBX RabbitGo servos (schematic 2026-12-20)
+// PCA9685 at I2C 0x40, 50 Hz.
+// Servo 1..4 = PWM0..PWM3 (header U12), servo 5 = PWM4 (J1)
+// Works the same way as the MBXRabbitGo Arduino library.
+// =====================================================
 function ensureServoAPI() {
-  // Safety: make sure Blockly.Python exists
   if (!Blockly || !Blockly.Python) return;
-
-  Blockly.Python.definitions_["import_machine_servo"] = "from machine import Pin, PWM";
+  ensurePCA9685API(); // from generators_motor.js -> mbx_pca.py
 
   Blockly.Python.definitions_["mbx_servo_api"] =
-`# ===== MBX Servo API (ESP32 MicroPython) =====
-SERVO1_PIN = 27
+`# ===== MBX Servo API (PCA9685 at 0x40) =====
+from mbx_pca import PCA9685
+
+SERVO_ADDR = 0x40
+SERVO_FREQ = 50
+SERVO_COUNT = 5
 SERVO_MIN_US = 500
 SERVO_MAX_US = 2500
-SERVO_FREQ = 50
 
-_servo_pwm = None
+_servo_pca = None
 
-def _servo_init():
-    global _servo_pwm
-    if _servo_pwm is None:
-        _servo_pwm = PWM(Pin(SERVO1_PIN), freq=SERVO_FREQ, duty=0)
-
-def _us_to_duty(us):
-    # ESP32 MicroPython duty range: 0..1023
-    # period_us = 1e6 / freq = 20000us at 50Hz
-    period_us = int(1000000 / SERVO_FREQ)
-    us = max(0, min(period_us, int(us)))
-    return int(us * 1023 / period_us)
+def _servo_chip():
+    global _servo_pca
+    if _servo_pca is None:
+        _servo_pca = PCA9685(SERVO_ADDR, SERVO_FREQ)
+    return _servo_pca
 
 def servo_write(ch, angle):
-    # Only channel 1 supported (SV1)
+    # ch 1..5, angle 0..180
     try:
         ch = int(ch)
     except:
         ch = 1
-    if ch != 1:
+    if ch < 1 or ch > SERVO_COUNT:
         return
-
-    _servo_init()
-
     try:
-        a = int(angle)
+        a = int(float(angle))
     except:
         a = 90
-
-    if a < 0: a = 0
-    if a > 180: a = 180
-
+    a = max(0, min(180, a))
     us = SERVO_MIN_US + (SERVO_MAX_US - SERVO_MIN_US) * a // 180
-    _servo_pwm.duty(_us_to_duty(us))
+    _servo_chip().write_us(ch - 1, us)
 
 def servo_detach(ch=1):
-    global _servo_pwm
-    if _servo_pwm is not None:
-        try:
-            _servo_pwm.deinit()
-        except:
-            pass
-        _servo_pwm = None
+    # stop pulses (servo goes limp)
+    try:
+        ch = int(ch)
+    except:
+        return
+    if 1 <= ch <= SERVO_COUNT:
+        _servo_chip().set_pwm(ch - 1, 0, 4096)
 `;
   // upload this driver as its own file (keeps main.py small)
-  if (typeof mbxToModule === "function") mbxToModule('mbx_servo_api', 'mbx_servo', ['import_machine_servo']);
+  if (typeof mbxToModule === "function") mbxToModule('mbx_servo_api', 'mbx_servo', []);
 }
 
 // ----------------- BLOCK GENERATOR -----------------
-// Block: external_servo
-// Dropdown: ch = "SV1" (only one)
-// Input: angle
+// Block: external_servo   field "ch" = SV1..SV5 (old projects have no field -> SV1)
 Blockly.Python["external_servo"] = function (block) {
   ensureServoAPI();
-
-  // If you keep dropdown:
-  const chRaw = block.getFieldValue("ch") || "SV1"; // "SV1"
-  const chNum = ("" + chRaw).replace(/^SV/i, "");   // "SV1" -> "1"
-
-  const angle =
-    Blockly.Python.valueToCode(block, "angle", Blockly.Python.ORDER_ATOMIC) || "90";
-
+  const chRaw = block.getFieldValue("ch") || "SV1";
+  const chNum = ("" + chRaw).replace(/^SV/i, "") || "1";
+  const angle = Blockly.Python.valueToCode(block, "angle", Blockly.Python.ORDER_ATOMIC) || "90";
   return `servo_write(${chNum}, ${angle})\n`;
 };
-

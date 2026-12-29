@@ -115,8 +115,9 @@ Blockly.defineBlocksWithJsonArray([
                 ["turn left", "motor.TURN_LEFT"],
                 ["turn right", "motor.TURN_RIGHT"],
                 ["spin left", "motor.SPIN_LEFT"],
-                ["spin right", "motor.SPIN_RIGHT"]
-         
+                ["spin right", "motor.SPIN_RIGHT"],
+                ["slide left", "motor.SLIDE_LEFT"],
+                ["slide right", "motor.SLIDE_RIGHT"]
             ]
         }, {
             "type": "input_value",
@@ -132,7 +133,7 @@ Blockly.defineBlocksWithJsonArray([
     },
     {
         "type": "motor_wheel",
-        "message0": "M1 at power %1 %% , M2 at power %2 %%",
+        "message0": "M1 at power %1 %% , M2 at power %2 %% , M3 at power %3 %% , M4 at power %4 %%",
         "args0": [
             {
                 "type": "input_value",
@@ -141,13 +142,21 @@ Blockly.defineBlocksWithJsonArray([
             {
                 "type": "input_value",
                 "name": "speed2"
+            },
+            {
+                "type": "input_value",
+                "name": "speed3"
+            },
+            {
+                "type": "input_value",
+                "name": "speed4"
             }
         ],
         "inputsInline": true,
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#00AA00",
-        "tooltip": "",
+        "tooltip": "M1, M2 = left motors, M3, M4 = right motors. Power -100 to 100 (minus = backward).",
         "helpUrl": ""
     },
     {

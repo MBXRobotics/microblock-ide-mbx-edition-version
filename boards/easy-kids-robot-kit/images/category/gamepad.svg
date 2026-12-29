@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- MBX icon: Gamepad -->
+
+  <path d="M15 20 h34 a11 11 0 0 1 10.7 8.5 l2.3 11 a6.5 6.5 0 0 1 -11.3 5.5 l-5.7 -6.5 h-26 l-5.7 6.5 a6.5 6.5 0 0 1 -11.3 -5.5 l2.3 -11 a11 11 0 0 1 10.7 -8.5 z" fill="#1917a0" stroke="#ffffff" stroke-width="2"/>
+  <rect x="15.5" y="23.5" width="5" height="11" rx="1" fill="#ffffff"/>
+  <rect x="12.5" y="26.5" width="11" height="5" rx="1" fill="#ffffff"/>
+  <circle cx="46" cy="24.5" r="2.6" fill="#FFEB3B"/>
+  <circle cx="50.5" cy="29" r="2.6" fill="#FF5252"/>
+  <circle cx="46" cy="33.5" r="2.6" fill="#4CAF50"/>
+  <circle cx="41.5" cy="29" r="2.6" fill="#29B6F6"/>
+</svg>

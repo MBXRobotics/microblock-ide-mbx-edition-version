@@ -6,56 +6,41 @@ function ensureMBXPinAPI() {
 
   Blockly.Python.definitions_['mbx_pin_api'] =
 `# ===== MBX Pin API (ESP32 MicroPython) =====
+# MBX RabbitGo (schematic 2026-12-20), digital and analog:
+A0 = D0 = 26
+A1 = D1 = 27
+A2 = D2 = 25
+A3 = D3 = 14
+A4 = D4 = 13
+VR = 35        # knob (input only)
+A5 = 36       # input only (J8)
+A6 = 39       # input only (J9)
 
-# GPIO mapping (from C code)
-A0 = 12
-A1 = 33
-A2 = 39
-A4 = 36
-A5 = 35   # GPIO35 (input-only)
-
-D0 = 12
-D1 = 33
-
-def _map_pin(pin):
-    p = int(pin)
-    if p == 12: return 0
-    if p == 33: return 1
-    if p == 39: return 2
-    if p == 36: return 3
-    if p == 35: return 4
-    return -1
-
-def _analog_gpio(idx):
-    if idx == 0: return A0
-    if idx == 1: return A1
-    if idx == 2: return A2
-    if idx == 3: return A4
-    if idx == 4: return A5
-    return idx
-
-def _digital_gpio(idx):
-    if idx == 0: return D0
-    if idx == 1: return D1
-    return idx
+_adc_pins = {}
 
 def analog(pin):
-    gpio = _analog_gpio(_map_pin(pin))
-    adc = ADC(Pin(gpio))
-    adc.atten(ADC.ATTN_11DB)
-    adc.width(ADC.WIDTH_12BIT)
+    gpio = int(pin)
+    adc = _adc_pins.get(gpio)
+    if adc is None:
+        adc = ADC(Pin(gpio))
+        adc.atten(ADC.ATTN_11DB)
+        adc.width(ADC.WIDTH_12BIT)
+        _adc_pins[gpio] = adc
     return adc.read()
 
 def digitalOpen(pin, state):
-    gpio = _digital_gpio(_map_pin(pin))
+    gpio = int(pin)
+    _adc_pins.pop(gpio, None)
     Pin(gpio, Pin.OUT).value(1 if int(state) else 0)
 
 def digitalIn(pin):
-    gpio = _analog_gpio(_map_pin(pin))
+    gpio = int(pin)
+    _adc_pins.pop(gpio, None)
     return Pin(gpio, Pin.IN).value()
 
 def digitalIn_Pullup(pin):
-    gpio = _analog_gpio(_map_pin(pin))
+    gpio = int(pin)
+    _adc_pins.pop(gpio, None)
     return Pin(gpio, Pin.IN, Pin.PULL_UP).value()
 `;
   // upload this driver as its own file (keeps main.py small)

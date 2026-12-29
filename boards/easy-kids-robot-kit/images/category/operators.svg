@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- MBX icon: Operators -->
+
+  <rect x="4" y="4" width="56" height="56" rx="10" fill="#293939" stroke="#ffffff" stroke-width="2"/>
+  <line x1="32" y1="8" x2="32" y2="56" stroke="#455A64" stroke-width="1.5"/>
+  <line x1="8" y1="32" x2="56" y2="32" stroke="#455A64" stroke-width="1.5"/>
+  <g stroke-width="4" stroke-linecap="round">
+    <path d="M12 19 H26 M19 12 V26" stroke="#4FC3F7"/>
+    <path d="M38 19 H52" stroke="#FF8A65"/>
+    <path d="M14 39 L24 49 M24 39 L14 49" stroke="#AED581"/>
+    <path d="M38 41 H52 M38 48 H52" stroke="#FFD54F"/>
+  </g>
+</svg>

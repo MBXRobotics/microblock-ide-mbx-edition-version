@@ -2,8 +2,8 @@
 // MBX UART generators (ported from the EasyKids edition)
 // =====================================================
 
-// MBX header pins (EasyKids used 26/13, which are motor pins on MBX)
-const MBX_UART_PINS = { A0: 12, A1: 33 };
+// MBX RabbitGo header pins (schematic 2026-12-20): A0 = GPIO26, A1 = GPIO27
+const MBX_UART_PINS = { A0: 26, A1: 27 };
 
 function ensureMBXUartAPI() {
   Blockly.Python.definitions_['serial_import_uart'] = 'from machine import UART, Pin';

@@ -10,7 +10,7 @@ function ensureRGBLedAPI() {
 
 
 RGB_PIN = 33
-RGB_COUNT = 14
+RGB_COUNT = 5   # MBX RabbitGo board: 5 x WS2812B on GPIO33
 
 _np = neopixel.NeoPixel(Pin(RGB_PIN, Pin.OUT), RGB_COUNT)
 _brightness = 255

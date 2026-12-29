@@ -1,190 +1,207 @@
+// =====================================================
+// MBX RabbitGo motors + PCA9685 driver
+// New board (schematic 2026-12-20):
+//   4 motors, each on a TB67H450 driver, controlled by a
+//   PCA9685 at I2C 0x41 (SDA 21, SCL 22).
+//   Motor n (1..4): IN1 = channel (n-1)*2, IN2 = IN1 + 1
+//   (M1 = PWM00/01, M2 = PWM02/03, M3 = PWM04/05, M4 = PWM06/07)
+//   M1, M2 = left side   M3, M4 = right side
+// Works the same way as the MBXRabbitGo Arduino library.
+// =====================================================
+
+// ---- PCA9685 (shared by motors and servos) -> mbx_pca.py ----
+function ensurePCA9685API() {
+  Blockly.Python.definitions_['import_machine_pin_i2c'] = 'from machine import Pin, I2C';
+  Blockly.Python.definitions_['import_time'] = 'import time';
+
+  Blockly.Python.definitions_['mbx_pca9685_api'] =
+`# ===== MBX PCA9685 driver (I2C 16-channel PWM chip) =====
+I2C_SDA = 21
+I2C_SCL = 22
+
+class PCA9685:
+    def __init__(self, addr, freq):
+        self.addr = addr
+        self.ok = False
+        self.prescale = 121
+        try:
+            self.i2c = I2C(0, scl=Pin(I2C_SCL), sda=Pin(I2C_SDA), freq=400000)
+            if addr not in self.i2c.scan():
+                print("MBX: no chip at I2C address", hex(addr), "- check the board power and SDA/SCL")
+                return
+            self._w(0x00, 0x80)          # MODE1: restart
+            time.sleep_ms(10)
+            self.set_freq(freq)
+            self.ok = True
+        except Exception as e:
+            print("MBX: I2C error", e)
+
+    def _w(self, reg, val):
+        self.i2c.writeto_mem(self.addr, reg, bytes([val & 0xFF]))
+
+    def set_freq(self, freq):
+        prescale = int(25000000 / (4096 * freq) + 0.5) - 1
+        prescale = max(3, min(255, prescale))
+        old = self.i2c.readfrom_mem(self.addr, 0x00, 1)[0] & 0x6F
+        self._w(0x00, old | 0x10)        # sleep
+        self._w(0xFE, prescale)          # set prescale
+        self._w(0x00, old)               # wake up
+        time.sleep_ms(5)
+        self._w(0x00, old | 0xA0)        # restart + auto increment
+        self.prescale = prescale
+
+    def set_pwm(self, ch, on, off):
+        if not self.ok:
+            return
+        try:
+            self.i2c.writeto_mem(self.addr, 0x06 + 4 * ch,
+                                 bytes([on & 0xFF, on >> 8, off & 0xFF, off >> 8]))
+        except:
+            pass
+
+    # same as Adafruit setPin(): val 0..4095, invert = LOW for val/4095 of the time
+    def set_pin(self, ch, val, invert=False):
+        val = max(0, min(4095, int(val)))
+        if invert:
+            if val == 0:
+                self.set_pwm(ch, 4096, 0)     # fully on
+            elif val == 4095:
+                self.set_pwm(ch, 0, 4096)     # fully off
+            else:
+                self.set_pwm(ch, 0, 4095 - val)
+        else:
+            if val == 4095:
+                self.set_pwm(ch, 4096, 0)
+            elif val == 0:
+                self.set_pwm(ch, 0, 4096)
+            else:
+                self.set_pwm(ch, 0, val)
+
+    # pulse length in microseconds (servos)
+    def write_us(self, ch, us):
+        ticks = int(us * 25 / (self.prescale + 1))
+        self.set_pwm(ch, 0, max(0, min(4095, ticks)))
+`;
+  if (typeof mbxToModule === "function") mbxToModule('mbx_pca9685_api', 'mbx_pca', ['import_machine_pin_i2c', 'import_time']);
+}
 
 function ensureMotorAPI() {
-  // own key: must not replace "import machine" used by Blynk / sleep / reset blocks
-  Blockly.Python.definitions_['import_machine_pin_pwm'] = 'from machine import Pin, PWM';
+  ensurePCA9685API();
   Blockly.Python.definitions_['import_time'] = 'import time';
 
   Blockly.Python.definitions_['mbx_motor_api_minimal'] =
-`# ===== MBX Motor API (2-wheel TB6612) =====
+`# ===== MBX Motor API (4 motors, PCA9685 at 0x41) =====
+from mbx_pca import PCA9685
 
-# Pin mapping (from Arduino code)
-PWMA = 25
-AIN1 = 17
-AIN2 = 19
+MOTOR_ADDR = 0x41
+MOTOR_FREQ = 100
 
-PWMB = 26
-BIN1 = 5
-BIN2 = 14
+_pca_motor = PCA9685(MOTOR_ADDR, MOTOR_FREQ)
+_motor_invert = [False, False, False, False]
 
-STBY = 13
-
-# Setup pins
-ain1 = Pin(AIN1, Pin.OUT)
-ain2 = Pin(AIN2, Pin.OUT)
-bin1 = Pin(BIN1, Pin.OUT)
-bin2 = Pin(BIN2, Pin.OUT)
-stby = Pin(STBY, Pin.OUT)
-
-# Setup PWM (ESP32 MicroPython duty: 0..1023)
-pwmA = PWM(Pin(PWMA), freq=5000, duty=0)
-pwmB = PWM(Pin(PWMB), freq=5000, duty=0)
-
-# Enable motor driver
-stby.value(1)
-
-MIN_DUTY = 200
-MAX_DUTY = 1023
-DEADZONE = 5
-
-def _speed_to_duty(speed):
-    speed = abs(int(speed))
-    if speed == 0:
-        return 0
-    speed = max(1, min(100, speed))
-    return int(MIN_DUTY + (MAX_DUTY - MIN_DUTY) * speed / 100)
-
-def _motor(num, speed):
-    # num: 1 or 2
-    # speed: -100..100
+def motor_at(num, speed):
+    # num 1..4, speed -100..100 (minus = backward)
     try:
-        speed = int(speed)
+        num = int(num)
+        speed = int(float(speed))
     except:
-        speed = 0
-
-    if abs(speed) < DEADZONE:
-        speed = 0
-
+        return
+    if num < 1 or num > 4:
+        return
     speed = max(-100, min(100, speed))
-    duty = _speed_to_duty(speed)
+    if _motor_invert[num - 1]:
+        speed = -speed
+    in1 = (num - 1) * 2
+    in2 = in1 + 1
+    duty = abs(speed) * 4095 // 100
+    # hold one input HIGH, PWM the other (0 = brake)
+    high = in1 if speed < 0 else in2
+    pwm  = in2 if speed < 0 else in1
+    _pca_motor.set_pin(high, 4095)
+    _pca_motor.set_pin(pwm, duty, True)
 
-    if num == 1:
-        in1, in2, pwm = ain1, ain2, pwmA
-    else:
-        in1, in2, pwm = bin1, bin2, pwmB
+def _drive(m1, m2, m3, m4):
+    motor_at(1, m1)
+    motor_at(2, m2)
+    motor_at(3, m3)
+    motor_at(4, m4)
 
-    if speed > 0:
-        in1.value(1)
-        in2.value(0)
-        pwm.duty(duty)
-    elif speed < 0:
-        in1.value(0)
-        in2.value(1)
-        pwm.duty(duty)
-    else:
-        in1.value(0)
-        in2.value(0)
-        pwm.duty(0)
+def _abs_int(v):
+    try:
+        return abs(int(float(v)))
+    except:
+        return 0
 
 class _Motor:
-    def forward(self, speed, t=0):
-        _motor(1, speed)
-        _motor(2, speed)
-        if t and t > 0:
-            time.sleep(float(t))
+    def _wait(self, t):
+        try:
+            t = float(t)
+        except:
+            t = 0
+        if t > 0:
+            time.sleep(t)
             self.stop()
+
+    def forward(self, speed, t=0):
+        s = _abs_int(speed); _drive(s, s, s, s); self._wait(t)
 
     def backward(self, speed, t=0):
-        _motor(1, -speed)
-        _motor(2, -speed)
-        if t and t > 0:
-            time.sleep(float(t))
-            self.stop()
+        s = _abs_int(speed); _drive(-s, -s, -s, -s); self._wait(t)
 
     def turn_left(self, speed, t=0):
-        _motor(1, 0)
-        _motor(2, speed)
-        if t and t > 0:
-            time.sleep(float(t))
-            self.stop()
+        s = _abs_int(speed); _drive(0, 0, s, s); self._wait(t)
 
     def turn_right(self, speed, t=0):
-        _motor(1, speed)
-        _motor(2, 0)
-        if t and t > 0:
-            time.sleep(float(t))
-            self.stop()
+        s = _abs_int(speed); _drive(s, s, 0, 0); self._wait(t)
 
     def spin_left(self, speed, t=0):
-        try:
-            speed = int(speed)
-        except:
-            speed = 0
-        speed = max(speed, 35)  # minimum for spin
-        _motor(1, -speed)
-        _motor(2, speed)
-        if t and t > 0:
-            time.sleep(float(t))
-            self.stop()
+        s = _abs_int(speed); _drive(-s, -s, s, s); self._wait(t)
 
     def spin_right(self, speed, t=0):
-        try:
-            speed = int(speed)
-        except:
-            speed = 0
-        speed = max(speed, 35)  # minimum for spin
-        _motor(1, speed)
-        _motor(2, -speed)
-        if t and t > 0:
-            time.sleep(float(t))
-            self.stop()
+        s = _abs_int(speed); _drive(s, s, -s, -s); self._wait(t)
+
+    def slide_left(self, speed, t=0):     # mecanum wheels
+        s = _abs_int(speed); _drive(-s, s, s, -s); self._wait(t)
+
+    def slide_right(self, speed, t=0):    # mecanum wheels
+        s = _abs_int(speed); _drive(s, -s, -s, s); self._wait(t)
 
     def stop(self):
-        pwmA.duty(0)
-        pwmB.duty(0)
-        ain1.value(0)
-        ain2.value(0)
-        bin1.value(0)
-        bin2.value(0)
+        _drive(0, 0, 0, 0)
 
-    # -------------------------------------------------------
-    # ✅ motor_wheel block (ONLY M1 and M2)
-    # Recommend mapping:
-    # - M1 = left motor power (-100..100)
-    # - M2 = right motor power (-100..100)
-    # -------------------------------------------------------
-    def set_wheel(self, m1, m2):
-        try:
-            left = int(float(m1))
-        except:
-            left = 0
-        try:
-            right = int(float(m2))
-        except:
-            right = 0
-        _motor(1, left)
-        _motor(2, right)
+    # M1..M4 power -100..100 (same as EasyKids motor.wheel)
+    def wheel(self, m1, m2, m3, m4):
+        _drive(m1, m2, m3, m4)
 
-    # -------------------------------------------------------
-    # ✅ motor_move dropdown support
-    # For 2-wheel robot:
-    # - SLIDE_LEFT/RIGHT are mapped to TURN_LEFT/RIGHT
-    # -------------------------------------------------------
+    # old 2-wheel block: left side (M1, M2) and right side (M3, M4)
+    def set_wheel(self, left, right):
+        _drive(left, left, right, right)
+
+    def invert(self, num, on=True):
+        if 1 <= int(num) <= 4:
+            _motor_invert[int(num) - 1] = bool(on)
+
     def move(self, direction, power, t=0):
-        try:
-            p = int(power)
-        except:
-            p = 0
-
         if direction == FORWARD:
-            self.forward(p, t)
+            self.forward(power, t)
         elif direction == BACKWARD:
-            self.backward(p, t)
+            self.backward(power, t)
         elif direction == TURN_LEFT:
-            self.turn_left(p, t)
+            self.turn_left(power, t)
         elif direction == TURN_RIGHT:
-            self.turn_right(p, t)
+            self.turn_right(power, t)
         elif direction == SPIN_LEFT:
-            self.spin_left(p, t)
+            self.spin_left(power, t)
         elif direction == SPIN_RIGHT:
-            self.spin_right(p, t)
+            self.spin_right(power, t)
         elif direction == SLIDE_LEFT:
-            self.turn_left(p, t)   # 2-wheel fallback
+            self.slide_left(power, t)
         elif direction == SLIDE_RIGHT:
-            self.turn_right(p, t)  # 2-wheel fallback
+            self.slide_right(power, t)
         else:
             self.stop()
 
-# Direction constants (so dropdown values like motor.FORWARD can be used)
+# Direction constants (dropdown values like motor.FORWARD)
 FORWARD = 0
 BACKWARD = 1
 TURN_LEFT = 2
@@ -195,9 +212,10 @@ SLIDE_LEFT = 6
 SLIDE_RIGHT = 7
 
 motor = _Motor()
+motor.stop()
 `;
   // upload this driver as its own file (keeps main.py small)
-  if (typeof mbxToModule === "function") mbxToModule('mbx_motor_api_minimal', 'mbx_motor', ['import_machine_pin_pwm', 'import_time']);
+  if (typeof mbxToModule === "function") mbxToModule('mbx_motor_api_minimal', 'mbx_motor', ['import_time']);
 }
 
 // ----------------- BLOCK GENERATORS -----------------
@@ -249,29 +267,25 @@ Blockly.Python['motor_stop'] = function(block) {
   return `motor.stop()\n`;
 };
 
-// -----------------------------------------------------
-// ✅ motor_move block (dropdown direction + power)
-// Dropdown values are like "motor.FORWARD" in JSON.
-// We convert to "FORWARD" to match Python constants.
-// -----------------------------------------------------
+// motor_move block (dropdown direction + power)
+// Dropdown values are like "motor.FORWARD"; Python constants are FORWARD, ...
 Blockly.Python['motor_move'] = function(block) {
   ensureMotorAPI();
-
   let dir = block.getFieldValue('move') || 'motor.FORWARD';
   dir = dir.replace(/^motor\./, ''); // "motor.FORWARD" -> "FORWARD"
-
   const power = Blockly.Python.valueToCode(block, 'speed', Blockly.Python.ORDER_ATOMIC) || '0';
   return `motor.move(${dir}, ${power}, 0)\n`;
 };
 
-
-
-// ✅ motor_wheel block (ONLY M1 + M2)
-// Calls motor.set_wheel(m1, m2)
-// -----------------------------------------------------
+// motor_wheel block: M1..M4
+// Old projects saved the 2-motor version (only M1, M2): then
+// M1 = left side, M2 = right side, so they still drive the same way.
 Blockly.Python['motor_wheel'] = function(block) {
   ensureMotorAPI();
   const s1 = Blockly.Python.valueToCode(block, 'speed1', Blockly.Python.ORDER_ATOMIC) || '0';
   const s2 = Blockly.Python.valueToCode(block, 'speed2', Blockly.Python.ORDER_ATOMIC) || '0';
-  return `motor.set_wheel(${s1}, ${s2})\n`;
+  const s3 = Blockly.Python.valueToCode(block, 'speed3', Blockly.Python.ORDER_ATOMIC);
+  const s4 = Blockly.Python.valueToCode(block, 'speed4', Blockly.Python.ORDER_ATOMIC);
+  if (!s3 && !s4) return `motor.set_wheel(${s1}, ${s2})\n`;
+  return `motor.wheel(${s1}, ${s2}, ${s3 || '0'}, ${s4 || '0'})\n`;
 };

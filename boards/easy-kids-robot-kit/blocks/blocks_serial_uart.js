@@ -1,6 +1,6 @@
 // =====================================================
 // MBX UART blocks (ported from the EasyKids edition)
-// A0 = GPIO12, A1 = GPIO33 (MBX header pins)
+// A0 = GPIO26, A1 = GPIO27 (MBX RabbitGo header pins)
 // =====================================================
 const SERIAL_ICON = `${typeof rootPath !== "undefined" ? rootPath : ""}/boards/easy-kids-robot-kit/images/serial-terminal.png`;
 
@@ -42,7 +42,7 @@ Blockly.defineBlocksWithJsonArray([
     "nextStatement": null,
     "inputsInline": true,
     "colour": "#16a085",
-    "tooltip": "Start UART. A0 = GPIO12, A1 = GPIO33. Tip: use A1 for RX (GPIO12 must not be held high while the board starts). A1 is also the RGB LED pin.",
+    "tooltip": "Start UART. A0 = GPIO26, A1 = GPIO27.",
     "helpUrl": ""
   },
   {

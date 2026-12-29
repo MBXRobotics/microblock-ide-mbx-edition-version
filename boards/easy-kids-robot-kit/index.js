@@ -100,6 +100,8 @@ addBoard({
         "../kidbright32/blocks/generators_avanced.js",
         "blocks/blocks_serial_uart.js",
         "blocks/generators_serial_uart.js",
+        "blocks/blocks_linetracker.js", // Line Follower category (5 sensors)
+        "blocks/generators_linetracker.js",
 
         "blocks/block_style.js", // icons on blocks (EasyKids look) - keep LAST
     ],
@@ -729,6 +731,91 @@ addBoard({
                         "gamepad_button_is_press",
                         // "gamepad_temperature", // not work on Gamepad
                         "gamepad_battery_level",
+                    ]
+                },
+                {
+                    name: "Line Follower",
+                    icon: "images/line-follower.svg",
+                    color: "#00838F",
+                    blocks: [
+                        { xml: '<block type="linef_read"><field name="DELAY">50</field></block>' },
+                        { xml: '<block type="linef_set_amount"><field name="N">5</field></block>' },
+                        "set_line_color",
+                        {
+                            xml: `
+                                <block type="linef_set_min">
+                                    <value name="V0"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                    <value name="V1"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                    <value name="V2"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                    <value name="V3"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                    <value name="V4"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="linef_set_max">
+                                    <value name="V0"><shadow type="math_number"><field name="NUM">4095</field></shadow></value>
+                                    <value name="V1"><shadow type="math_number"><field name="NUM">4095</field></shadow></value>
+                                    <value name="V2"><shadow type="math_number"><field name="NUM">4095</field></shadow></value>
+                                    <value name="V3"><shadow type="math_number"><field name="NUM">4095</field></shadow></value>
+                                    <value name="V4"><shadow type="math_number"><field name="NUM">4095</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="linef_follow_core">
+                                    <field name="MID">False</field>
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.4</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">0.1</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="linef_follow_time_core">
+                                    <field name="MID">False</field>
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.4</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">0.1</field></shadow></value>
+                                    <value name="TIME"><shadow type="math_number"><field name="NUM">1000</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="linef_cross_core">
+                                    <field name="MID">False</field>
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.4</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">0.1</field></shadow></value>
+                                    <value name="DELAY"><shadow type="math_number"><field name="NUM">200</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="linef_90_dir_delay_core">
+                                    <field name="MID">False</field>
+                                    <field name="DIR">LEFT</field>
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.4</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">0.1</field></shadow></value>
+                                    <value name="DELAY"><shadow type="math_number"><field name="NUM">200</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="linef_turn_dir">
+                                    <field name="DIR">LEFT</field>
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        "linef_get_position",
                     ]
                 },
                 {
