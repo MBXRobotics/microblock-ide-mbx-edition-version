@@ -62,17 +62,38 @@ addBoard({
         package_index: "https://downloads.arduino.cc/packages/package_staging_index.json", // package_xxx_index.json
     },
     script: [ 
-        
+        "../kidbright32/js/field_note.js", // note picker of the buzzer block, same as the MBX board
+        "../kidbright32/js/sound.js",
     ],
     css: [
-       
+        "../kidbright32/css/field_note.css",
     ],
     blocks: [
         "blocks/blocks_pin.js",
         "blocks/blocks_advanced.js",
+        "blocks/kit_icons.js",
+        "../easy-kids-robot-kit/blocks/blocks_buzzer.js", // MBX buzzer blocks, blocks_kit.js adds the pin
+        "blocks/blocks_kit.js",
 
         "blocks/generators_pin.js",
         "blocks/generators_avanced.js",
+        "blocks/generators_kit.js",
+    ],
+    examples: [
+        "MBX Arduino Kit (connect the wires first)",
+        { name: "1. LED blink (LED1 = 2)", files: "examples/01-led-blink" },
+        { name: "2. Running light (LED1 - LED8 = 2 - 9)", files: "examples/02-8-led-running" },
+        { name: "3. RGB LEDs (RGB = 11)", files: "examples/03-rgb" },
+        { name: "4. LCD text and shapes (SCK 13, MOSI 11, RES 8, DC 9, CS 10)", files: "examples/04-lcd" },
+        { name: "5. Buzzer Do Re Mi (BUZZER = A5)", files: "examples/05-buzzer" },
+        { name: "6. Night light (LDR = A1, LED1 = 2)", files: "examples/06-ldr-night-light" },
+        { name: "7. Switch and LED (SW1 = 12, LED1 = 2)", files: "examples/07-switch" },
+        { name: "8. Knob and motor speed (VR1 = A0, FAN = 10)", files: "examples/08-knob-motor" },
+        { name: "9. Relay (RELAY1 = 13)", files: "examples/09-relay" },
+        { name: "10. DHT22 on the LCD (DHT22 = A4, LCD pins)", files: "examples/10-dht22-lcd" },
+        { name: "11. Distance on the LCD (Trig A2, Echo A3, LCD pins)", files: "examples/11-ultrasonic-lcd" },
+        { name: "12. 7-Segment counter (A - G = 2 - 8)", files: "examples/12-7-segment" },
+        { name: "13. LCD ShowNum and ShowIcon (LCD pins)", files: "examples/13-lcd-number-icon" },
     ],
     modules: [ ],
     usb: [
@@ -103,6 +124,75 @@ addBoard({
             description: "",
             icon: "../kidbright32/images/puzzle.png",
             blocks: [
+                {
+                    name: "RGB LED",
+                    icon: "../easy-kids-robot-kit/images/rgb.png",
+                    color: "#e64c3c",
+                    blocks: [
+                        { xml: '<block type="uno_kit_rgbled_set_color"><field name="PIN">11</field><value name="NUM"><shadow type="math_number"><field name="NUM">0</field></shadow></value><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ff0000</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_rgbled_fill_color"><field name="PIN">11</field><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ff0000</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_rgbled_show"><field name="PIN">11</field></block>' },
+                        { xml: '<block type="uno_kit_rgbled_clear"><field name="PIN">11</field></block>' },
+                        { xml: '<block type="uno_kit_rgbled_rainbow"><field name="PIN">11</field><value name="WAIT"><shadow type="math_number"><field name="NUM">30</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_rgbled_brightness"><field name="PIN">11</field><value name="VALUE"><shadow type="math_number"><field name="NUM">20</field></shadow></value></block>' },
+                    ]
+                },
+                {
+                    name: "LCD",
+                    icon: "images/kit-lcd.svg",
+                    color: "#1565C0",
+                    blocks: [
+                        { xml: '<label text="LCD 1.54 inch (240 x 240)"></label>' },
+                        { xml: '<block type="uno_kit_lcd_setup"><field name="SCK">13</field><field name="MOSI">11</field><field name="RES">8</field><field name="DC">9</field><field name="CS">10</field><field name="TURN">0</field></block>' },
+                        { xml: '<block type="uno_kit_lcd_fill"><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#000000</field></shadow></value></block>' },
+                        { xml: '<label text="Text"></label>' },
+                        { xml: '<block type="uno_kit_lcd_line"><value name="LINE"><shadow type="math_number"><field name="NUM">1</field></shadow></value><value name="TEXT"><shadow type="text"><field name="TEXT">Hello!</field></shadow></value><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ffffff</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_lcd_text"><value name="TEXT"><shadow type="text"><field name="TEXT">MBX</field></shadow></value><value name="X"><shadow type="math_number"><field name="NUM">30</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">100</field></shadow></value><field name="SIZE">4</field><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ffff00</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_lcd_shownum"><value name="NUM"><shadow type="math_number"><field name="NUM">25.37</field></shadow></value><field name="TYPE">-1</field><value name="X"><shadow type="math_number"><field name="NUM">60</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">100</field></shadow></value><field name="SIZE">4</field><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ffffff</field></shadow></value></block>' },
+                        { xml: '<label text="Pictures"></label>' },
+                        { xml: '<block type="uno_kit_lcd_showicon"><field name="ICON">heart</field><value name="X"><shadow type="math_number"><field name="NUM">72</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">72</field></shadow></value><field name="SIZE">6</field><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ff0000</field></shadow></value></block>' },
+                        { xml: '<label text="Drawing"></label>' },
+                        { xml: '<block type="uno_kit_lcd_pixel"><value name="X"><shadow type="math_number"><field name="NUM">120</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">120</field></shadow></value><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ffffff</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_lcd_draw_line"><value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value><value name="X2"><shadow type="math_number"><field name="NUM">239</field></shadow></value><value name="Y2"><shadow type="math_number"><field name="NUM">239</field></shadow></value><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#00ffff</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_lcd_rect"><field name="FILL">true</field><value name="X"><shadow type="math_number"><field name="NUM">20</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">20</field></shadow></value><value name="W"><shadow type="math_number"><field name="NUM">80</field></shadow></value><value name="H"><shadow type="math_number"><field name="NUM">50</field></shadow></value><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#ff0000</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_lcd_circle"><field name="FILL">true</field><value name="X"><shadow type="math_number"><field name="NUM">120</field></shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">120</field></shadow></value><value name="RADIUS"><shadow type="math_number"><field name="NUM">40</field></shadow></value><value name="COLOR"><shadow type="uno_kit_colour"><field name="COLOR">#00ff00</field></shadow></value></block>' },
+                    ]
+                },
+                {
+                    name: "Sensors",
+                    icon: "images/kit-sensor.svg",
+                    color: "#2E7D32",
+                    blocks: [
+                        { xml: '<label text="Switch (SW1, SW2)"></label>' },
+                        { xml: '<block type="uno_kit_button"><field name="PIN">12</field></block>' },
+                        { xml: '<block type="uno_kit_button_wait"><field name="PIN">12</field></block>' },
+                        { xml: '<label text="Knob (VR1, VR2)"></label>' },
+                        { xml: '<block type="uno_kit_vr"><field name="PIN">A0</field><field name="UNIT">RAW</field></block>' },
+                        { xml: '<label text="Light (LDR)"></label>' },
+                        { xml: '<block type="uno_kit_ldr"><field name="PIN">A1</field><field name="UNIT">RAW</field></block>' },
+                        { xml: '<label text="Temperature and humidity"></label>' },
+                        { xml: '<block type="uno_kit_dht"><field name="PIN">A4</field><field name="WHAT">false</field></block>' },
+                        { xml: '<block type="uno_kit_dht"><field name="PIN">A4</field><field name="WHAT">true</field></block>' },
+                        { xml: '<label text="Ultrasonic"></label>' },
+                        { xml: '<block type="uno_kit_distance"><field name="TRIG">A2</field><field name="ECHO">A3</field></block>' },
+                    ]
+                },
+                {
+                    name: "Output",
+                    icon: "images/kit-output.svg",
+                    color: "#E65100",
+                    blocks: [
+                        { xml: '<label text="Motor (FAN)"></label>' },
+                        { xml: '<block type="uno_kit_motor"><field name="PIN">10</field><value name="SPEED"><shadow type="math_number"><field name="NUM">50</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_motor_stop"><field name="PIN">10</field></block>' },
+                        { xml: '<label text="Relay"></label>' },
+                        { xml: '<block type="uno_kit_relay"><field name="PIN">13</field><field name="STATE">HIGH</field></block>' },
+                        { xml: '<label text="Buzzer"></label>' },
+                        { xml: '<block type="uno_kit_mbx_buzzer_tone"><field name="PIN">A5</field><value name="freq"><shadow type="math_number"><field name="NUM">2000</field></shadow></value><value name="duration"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block>' },
+                        { xml: '<block type="uno_kit_mbx_buzzer_notes"><field name="PIN">A5</field><value name="notes"><block type="make_note"><field name="notes">C5</field></block></value><field name="duration">1 / 2</field></block>' },
+                        { xml: '<block type="uno_kit_mbx_buzzer_volume"><value name="level"><shadow type="math_number"><field name="NUM">50</field></shadow></value></block>' },
+                    ]
+                },
                 {
                     name: "Pin",
                     icon: "/images/icon/led.png",
