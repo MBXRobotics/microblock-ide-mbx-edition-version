@@ -71,9 +71,22 @@ addBoard({
     blocks: [
         "blocks/blocks_pin.js",
         "blocks/blocks_advanced.js",
+        "blocks/blocks_linefollower.js",
 
         "blocks/generators_pin.js",
         "blocks/generators_avanced.js",
+        "blocks/generators_linefollower.js",
+    ],
+    examples: [
+        "Line Follower",
+        {
+            name: "Follow a white line (auto calibrate, SW1 start / stop)",
+            files: "examples/line-follower-white",
+        },
+        {
+            name: "Follow a white line (calibrate by hand, SW1 start / stop)",
+            files: "examples/line-follower-white-hand",
+        },
     ],
     modules: [ ],
     usb: [
@@ -104,6 +117,122 @@ addBoard({
             description: "",
             icon: "../kidbright32/images/puzzle.png",
             blocks: [
+                {
+                    name: "Line Follower",
+                    icon: "images/line-follower.svg",
+                    color: "#00838F",
+                    blocks: [
+                        { xml: '<label text="Sensors"></label>' },
+                        "nano_lf_read_sensor",
+                        "nano_lf_line_mode",
+                        "nano_lf_hand_calibrate",
+                        {
+                            xml: `
+                                <block type="nano_lf_auto_calibrate">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        "nano_lf_set_min",
+                        "nano_lf_set_max",
+                        { xml: '<label text="Switch SW1 (D2)"></label>' },
+                        "nano_sw_wait_start",
+                        "nano_sw_blink_start",
+                        "nano_sw_pressed",
+                        { xml: '<label text="Fan / EDF (D10)"></label>' },
+                        {
+                            xml: `
+                                <block type="nano_fan_speed">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        "nano_fan_stop",
+                        { xml: '<label text="Follow Line"></label>' },
+                        {
+                            xml: `
+                                <block type="nano_lf_follow">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.7</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="nano_lf_follow_time">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.7</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                                    <value name="TIME"><shadow type="math_number"><field name="NUM">1000</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="nano_lf_cross">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.7</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="nano_lf_fork">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.7</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="nano_lf_90">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="KP"><shadow type="math_number"><field name="NUM">0.7</field></shadow></value>
+                                    <value name="KD"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="nano_lf_turn">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        "nano_lf_position",
+                        { xml: '<label text="Motors"></label>' },
+                        {
+                            xml: `
+                                <block type="nano_motor_move">
+                                    <value name="SPEED"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        {
+                            xml: `
+                                <block type="nano_motor_lr">
+                                    <value name="LEFT"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                    <value name="RIGHT"><shadow type="math_number"><field name="NUM">30</field></shadow></value>
+                                </block>
+                            `
+                        },
+                        "nano_motor_stop",
+                        { xml: '<label text="RGB LED (D8)"></label>' },
+                        "nano_led_color",
+                        {
+                            xml: `
+                                <block type="nano_led_rgb">
+                                    <value name="R"><shadow type="math_number"><field name="NUM">255</field></shadow></value>
+                                    <value name="G"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                    <value name="B"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                                </block>
+                            `
+                        },
+                    ]
+                },
                 {
                     name: "Pin",
                     icon: "/images/icon/led.png",
