@@ -10,49 +10,6 @@
 //  - LCD: 1.54" 240x240 ST7789 with CS pin
 // =====================================================
 (function () {
-  const LED_CPP = String.raw`
-// ===== LED =====
-void ledWrite(int pin, bool on) {
-  pinMode(pin, OUTPUT);
-  digitalWrite(pin, on);
-}
-
-void ledToggle(int pin) {
-  pinMode(pin, OUTPUT);
-  digitalWrite(pin, !digitalRead(pin));
-}
-
-void ledBrightness(int pin, int percent) {
-  pinMode(pin, OUTPUT);
-  analogWrite(pin, map(constrain(percent, 0, 100), 0, 100, 0, 255));
-}
-// ===== end of LED =====
-`;
-
-  const LEDS_CPP = String.raw`
-// ===== 8 LEDs =====
-byte ledPins[8] = {2, 3, 4, 5, 6, 7, 8, 9};     // LED1 - LED8
-
-void ledNumber(int number, bool on) {           // number: 1 - 8
-  if (number < 1 || number > 8) return;
-  pinMode(ledPins[number - 1], OUTPUT);
-  digitalWrite(ledPins[number - 1], on);
-}
-
-void ledPattern(byte lights) {                  // bit 0 = LED1 ... bit 7 = LED8
-  for (int i = 0; i < 8; i++) ledNumber(i + 1, bitRead(lights, i));
-}
-
-void ledAll(bool on) { ledPattern(on ? 0xFF : 0); }
-
-void ledSetup(byte p1, byte p2, byte p3, byte p4, byte p5, byte p6, byte p7, byte p8) {
-  byte pins[8] = {p1, p2, p3, p4, p5, p6, p7, p8};
-  for (int i = 0; i < 8; i++) ledPins[i] = pins[i];
-  ledAll(false);
-}
-// ===== end of 8 LEDs =====
-`;
-
   const RGB_CPP = String.raw`
 // ===== 8 RGB LEDs (WS2812B) =====
 byte rgbPin = 11;
@@ -153,32 +110,6 @@ void rgbSetup(byte pin, int percent) {
   rgbBrightness(pin, percent);
   rgbClear(pin);
 }
-`;
-
-  const SEG_CPP = String.raw`
-// ===== 7-Segment =====
-byte segPins[7] = {2, 3, 4, 5, 6, 7, 8};        // A, B, C, D, E, F, G
-const byte segDigits[10] = {                    // bit 0 = A ... bit 6 = G
-  0b0111111, 0b0000110, 0b1011011, 0b1001111, 0b1100110,   // 0 - 4
-  0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111    // 5 - 9
-};
-
-void segWrite(int segment, bool on) {           // 0 = A ... 6 = G
-  pinMode(segPins[segment], OUTPUT);
-  digitalWrite(segPins[segment], on);
-}
-
-void segShow(int number) {                      // 0 - 9, other numbers: nothing
-  byte lights = (number >= 0 && number <= 9) ? segDigits[number] : 0;
-  for (int i = 0; i < 7; i++) segWrite(i, bitRead(lights, i));
-}
-
-void segSetup(byte a, byte b, byte c, byte d, byte e, byte f, byte g) {
-  byte pins[7] = {a, b, c, d, e, f, g};
-  for (int i = 0; i < 7; i++) segPins[i] = pins[i];
-  segShow(-1);
-}
-// ===== end of 7-Segment =====
 `;
 
   const BUTTON_CPP = String.raw`
@@ -667,10 +598,8 @@ void lcdCircle(bool filled, int x, int y, int radius, unsigned int color) {
 
   // Variables / functions made by the user must not reuse these names
   JS.addReservedWords([
-    "ledWrite", "ledToggle", "ledBrightness", "ledPins", "ledNumber", "ledPattern", "ledAll", "ledSetup",
     "rgbPin", "rgbBright", "rgbData", "rgbShow", "rgbSetColor", "rgbFill", "rgbShowPin", "rgbClear",
     "rgbBrightness", "rgbRainbow", "rgbLed", "rgbAll", "rgbSetup",
-    "segPins", "segDigits", "segWrite", "segShow", "segSetup",
     "buttonPressed", "waitButton", "lightPercent",
     "dhtTemperature", "dhtHumidity", "dhtWait", "dhtRead", "dhtValue", "distanceCM",
     "motorSpeed", "relayWrite", "buzzerPlay",
@@ -703,9 +632,6 @@ void lcdCircle(bool filled, int x, int y, int radius, unsigned int color) {
   JS.addReservedWords(Object.keys(Blockly.unoKitIcons).map(name => "icon_" + name).join(","));
 
   const FILES = {
-    led: ["kit_led.h", LED_CPP],
-    leds: ["kit_8leds.h", LEDS_CPP],
-    seg: ["kit_7segment.h", SEG_CPP],
     rgb: ["kit_rgb.h", RGB_CPP],
     rgb_old: ["kit_rgb_old.h", '#include "kit_rgb.h"\n' + RGB_OLD_CPP],
     lcd: ["kit_lcd.h", LCD_CPP],
@@ -749,18 +675,7 @@ void lcdCircle(bool filled, int x, int y, int radius, unsigned int color) {
 
   JS.forBlock["uno_kit_colour"] = (block) => [`"${f(block, "COLOR")}"`, JS.ORDER_ATOMIC];
 
-  // ----- LED -----
-  command("uno_kit_led", "led", b => `ledWrite(${f(b, "PIN")}, ${f(b, "STATE")})`);
-  command("uno_kit_led_toggle", "led", b => `ledToggle(${f(b, "PIN")})`);
-  command("uno_kit_led_bright", "led", b => `ledBrightness(${f(b, "PIN")}, ${val(b, "VALUE")})`);
-
-  const EIGHT = [1, 2, 3, 4, 5, 6, 7, 8];
-  command("uno_kit_leds_setup", "leds", b => `ledSetup(${EIGHT.map(i => f(b, "P" + i)).join(", ")})`);
-  command("uno_kit_leds_one", "leds", b => `ledNumber(${val(b, "NUM", "1")}, ${f(b, "STATE")})`);
-  command("uno_kit_leds_all", "leds", b => `ledAll(${f(b, "STATE")})`);
-  command("uno_kit_leds_pattern", "leds",
-    b => `ledPattern(0b${EIGHT.map(i => f(b, "L" + i) === "TRUE" ? "1" : "0").reverse().join("")})`);
-
+  // ----- RGB LED -----
   command("uno_kit_rgbled_set_color", "rgb", b => `rgbSetColor(${f(b, "PIN")}, ${val(b, "NUM")}, ${rgb(b).join(", ")})`);
   command("uno_kit_rgbled_fill_color", "rgb", b => `rgbFill(${f(b, "PIN")}, ${rgb(b).join(", ")})`);
   command("uno_kit_rgbled_show", "rgb", b => `rgbShowPin(${f(b, "PIN")})`);
@@ -779,10 +694,6 @@ void lcdCircle(bool filled, int x, int y, int radius, unsigned int color) {
   oldRgb("uno_kit_rgb_mix", b => `rgbLed(${val(b, "NUM", "1")}, ${val(b, "R")}, ${val(b, "G")}, ${val(b, "B")})`);
   oldRgb("uno_kit_rgb_off", () => "rgbAll(0, 0, 0)");
 
-  command("uno_kit_seg_setup", "seg", b => `segSetup(${["A", "B", "C", "D", "E", "F", "G"].map(s => f(b, s)).join(", ")})`);
-  command("uno_kit_seg_number", "seg", b => `segShow(${val(b, "NUM")})`);
-  command("uno_kit_seg_one", "seg", b => `segWrite(${f(b, "SEG")}, ${f(b, "STATE")})`);
-  command("uno_kit_seg_clear", "seg", () => "segShow(-1)");
 
   // ----- LCD -----
   const lcd = (type, code) => command(type, "lcd", code);

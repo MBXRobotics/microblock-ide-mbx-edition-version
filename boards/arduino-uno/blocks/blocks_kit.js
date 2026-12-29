@@ -65,25 +65,6 @@
       "helpUrl": ""
     },
 
-    // ================= LED =================
-    command(LED, "uno_kit_led", "LED pin %2 %3", [pin(), onOff()],
-      "Turn one LED on or off."),
-    command(LED, "uno_kit_led_toggle", "Toggle LED pin %2", [pin()],
-      "ON becomes OFF, OFF becomes ON."),
-    command(LED, "uno_kit_led_bright", "LED pin %2 brightness %3 %", [pwmPin(), num("VALUE")],
-      "Brightness 0 - 100. Only the pins with ~ can do this. Pins 3 and 11 do not work while the buzzer plays."),
-
-    // --- 8 LEDs ---
-    command(LED, "uno_kit_leds_setup", "8 LEDs setup: LED1 %2 LED2 %3 LED3 %4 LED4 %5 LED5 %6 LED6 %7 LED7 %8 LED8 %9",
-      [1, 2, 3, 4, 5, 6, 7, 8].map(i => pin("P" + i)),
-      "Put it in 'on start'. Choose the Uno pin of each LED."),
-    command(LED, "uno_kit_leds_one", "LED number %2 %3", [num("NUM"), onOff()],
-      "LED number 1 - 8. You can use a variable, for example in a count loop."),
-    command(LED, "uno_kit_leds_all", "All 8 LEDs %2", [onOff()], "Turn all 8 LEDs on or off."),
-    command(LED, "uno_kit_leds_pattern", "LEDs 1 %2 2 %3 3 %4 4 %5 5 %6 6 %7 7 %8 8 %9",
-      [1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ "type": "field_checkbox", "name": "L" + i, "checked": i % 2 === 1 })),
-      "Tick = the LED is on."),
-
     // --- RGB LEDs, same blocks as on the MBX board ---
     command(RGB, "uno_kit_rgbled_set_color", "RGBLED %2 number %3 set color %4", [pin(), num("NUM"), colour()],
       "Choose the pin of the wire. RGB LED number 0 - 7. The LEDs change when you use 'show'."),
@@ -106,15 +87,6 @@
       "Mix your own colour, 0 - 255 each."),
     command(LED, "uno_kit_rgb_off", "All RGB LEDs OFF", [], "Turn all RGB LEDs off."),
 
-    // --- 7-segment ---
-    command(LED, "uno_kit_seg_setup", "7-Segment setup: A %2 B %3 C %4 D %5 E %6 F %7 G %8",
-      ["A", "B", "C", "D", "E", "F", "G"].map(pin),
-      "Put it in 'on start'. Choose the Uno pin of each segment A - G."),
-    command(LED, "uno_kit_seg_number", "7-Segment show number %2", [num("NUM")], "Shows one digit, 0 - 9. Other numbers show nothing."),
-    command(LED, "uno_kit_seg_one", "7-Segment segment %2 %3",
-      [drop("SEG", ["A", "B", "C", "D", "E", "F", "G"].map((a, i) => [a, String(i)])), onOff()],
-      "Turn one segment on or off. Make your own letters."),
-    command(LED, "uno_kit_seg_clear", "7-Segment clear", [], "All segments off."),
 
     // ================= LCD =================
     command(LCD, "uno_kit_lcd_setup", "LCD setup: SCK %2 MOSI %3 RES %4 DC %5 CS %6 turn %7",

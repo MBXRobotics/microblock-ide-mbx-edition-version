@@ -92,8 +92,7 @@ addBoard({
         { name: "9. Relay (RELAY1 = 13)", files: "examples/09-relay" },
         { name: "10. DHT22 on the LCD (DHT22 = A4, LCD pins)", files: "examples/10-dht22-lcd" },
         { name: "11. Distance on the LCD (Trig A2, Echo A3, LCD pins)", files: "examples/11-ultrasonic-lcd" },
-        { name: "12. 7-Segment counter (A - G = 2 - 8)", files: "examples/12-7-segment" },
-        { name: "13. LCD ShowNum and ShowIcon (LCD pins)", files: "examples/13-lcd-number-icon" },
+        { name: "12. LCD ShowNum and ShowIcon (LCD pins)", files: "examples/12-lcd-number-icon" },
     ],
     modules: [ ],
     usb: [
