@@ -45,3 +45,20 @@ Blockly.JavaScript.forBlock['serial_read_number'] = function (block) {
     var code = 'Serial.parseInt()';
     return [code, Blockly.JavaScript.ORDER_NONE];
 };
+
+// Without "Serial begin" the board sends nothing and the terminal stays empty.
+// When a program uses Serial but has no "Serial begin" block, it is added to setup().
+// 115200 = the speed of the terminal
+(function () {
+    const JS = Blockly.JavaScript;
+    const finish = JS.finish;
+    JS.finish = function (code) {
+        const hasBegin = text => /\bSerial\.begin\(/.test(text);
+        const needsBegin = text => /\bSerial\.\w+\(/.test(text) && !hasBegin(text);
+        const parts = [code, ...Object.values(this.definitions_ || {})]; // definitions_ = functions
+        if (!hasBegin(code) && parts.some(needsBegin)) {
+            code = code.replace("void setup() {\n", start => start + "  Serial.begin(115200);  // for the terminal\n");
+        }
+        return finish.call(this, code);
+    };
+})();

@@ -8,7 +8,8 @@ Blockly.Python['controls_wait'] = function (block) {
 
 Blockly.JavaScript['controls_wait'] = function (block) {
   var value_time = Blockly.JavaScript.valueToCode(block, 'time', Blockly.JavaScript.ORDER_ATOMIC);
-  var code = `delay(${value_time} * 1000);\n`;
+  // UL = big number: on the Uno, Nano and Mega 33 * 1000 is too big for an int
+  var code = `delay(${value_time} * 1000UL);\n`;
   return code;
 };
 

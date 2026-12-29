@@ -1,5 +1,31 @@
 let term = null, fitAddon = null;
 let terminalShowFlag = false;
+
+// One terminal for the serial port and the Arduino upload log.
+// It stays when the serial port is closed, so the upload log is not lost.
+const getTerminal = () => {
+    if (!term) {
+        term = new Terminal();
+        fitAddon = new FitAddon.FitAddon();
+        term.loadAddon(fitAddon);
+        term.open($("#terminal > section")[0]);
+        try {
+            fitAddon.fit();
+        } catch(e) {
+
+        }
+        term.onData(data => {
+            if (serialPort) writeSerial(data);
+        });
+    }
+    return term;
+}
+
+// Open the terminal panel (keeps its size when it is already open)
+const showTerminal = () => {
+    getTerminal();
+    if (!terminalShowFlag) $("#open-terminal").click();
+}
 let beforeWidthTerminalSize = 300;
 
 const MINIMUM_TERMINAL_WIDTH = 300;
@@ -30,7 +56,7 @@ $("#resize-terminal").click(() => {
     localStorage.setItem("terminal_size", $("#terminal").width());
 });
 
-$("#clear-terminal").click(() => term.clear());
+$("#clear-terminal").click(() => term?.clear());
 
 $("#open-terminal").click(() => {
     terminalShowFlag = true;

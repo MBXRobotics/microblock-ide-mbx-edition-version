@@ -118,21 +118,13 @@ $("#new-project").click(async () => {
 
 $("#project-create-dialog .close-btn").click(() => $("#project-create-dialog").hide())
 
+// Log of arduino-cli (board loading, build and upload), shown in the terminal
 let arduinoConsoleTerm = {
-    scroll: () => {
-        $("#arduino-console-dialog pre").scrollTop($("#arduino-console-dialog pre")[0].scrollHeight);
-    },
-    writeln: text => {
-        $("#arduino-console-dialog pre")[0].innerText += text + "\r\n";
-        arduinoConsoleTerm.scroll();
-    },
-    write: text => {
-        $("#arduino-console-dialog pre")[0].innerText += text;
-        arduinoConsoleTerm.scroll();
-    },
-    clear: () => {
-        $("#arduino-console-dialog pre")[0].innerText = "";
-    }
+    write: text => getTerminal().write(text.replace(/\r?\n/g, "\r\n")),
+    writeln: text => arduinoConsoleTerm.write(text + "\n"),
+    title: (text, color = 36) => arduinoConsoleTerm.write(`\n\x1b[1;${color}m===== ${text} =====\x1b[0m\n`), // 36 = cyan
+    success: text => arduinoConsoleTerm.title(text, 32), // green
+    fail: text => arduinoConsoleTerm.title(text, 31) // red
 };
 
 let loadBoard = async () => {
@@ -199,19 +191,14 @@ let loadBoard = async () => {
     }
 
     if (board?.isArduinoPlatform) {
-        if (+localStorage.getItem("show-console-board-initial") !== -1) {
-            $("#arduino-console-dialog .title").text("Loading...");
-            ShowDialog($("#arduino-console-dialog"));
-        }
-
-        arduinoConsoleTerm.clear();
+        arduinoConsoleTerm.title(`Loading ${board.name}`);
 
         arduino_board_init().then(() => {
-            $("#arduino-console-dialog .title").text("Finish");
-            CloseDialog($("#arduino-console-dialog"));
+            arduinoConsoleTerm.success("Board ready");
         }).catch(e => {
             console.warn(e);
-            $("#arduino-console-dialog .title").text("Load board FAIL");
+            arduinoConsoleTerm.fail("Load board FAIL");
+            showTerminal();
         });
     }
 }

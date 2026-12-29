@@ -103,21 +103,76 @@ let serialConnectWeb = async () => {
     return true;
 }
 
+// Names of the USB chips used on the boards, "vendorId:productId" (without productId = all chips of the vendor)
+const USB_CHIP_NAMES = {
+    "1a86:7523": "USB-SERIAL CH340",
+    "1a86:55d4": "USB-SERIAL CH9102",
+    "1a86": "USB-SERIAL CH34x",
+    "10c4": "USB-SERIAL CP210x",
+    "0403": "USB-SERIAL FTDI",
+    "2341": "Arduino",
+    "2a03": "Arduino",
+    "303a": "ESP32 USB",
+    "2e8a": "Raspberry Pi Pico"
+};
+
+const portDisplayName = port => {
+    const vid = (port.vendorId || "").toLowerCase(), pid = (port.productId || "").toLowerCase();
+    return USB_CHIP_NAMES[`${vid}:${pid}`] || USB_CHIP_NAMES[vid] || port.manufacturer || "Unknown device";
+};
+
+// Ports inside the computer (Intel Active Management Technology, often COM3) are never a board
+const isInternalPort = port => /^PCI\\VEN_8086/i.test(port.pnpId || "");
+
+// The port chosen by the user is remembered for each board (also after a restart),
+// so it has to be chosen only the first time. Disconnect + Connect = choose another one.
+const SAVED_PORTS_KEY = "saved-ports";
+
+const getSavedPorts = () => {
+    try {
+        return JSON.parse(localStorage.getItem(SAVED_PORTS_KEY)) || {};
+    } catch(e) {
+        return {};
+    }
+};
+
+const savePort = ({ path, vendorId, productId, serialNumber }) => {
+    localStorage.setItem(SAVED_PORTS_KEY, JSON.stringify({ ...getSavedPorts(), [boardId]: { path, vendorId, productId, serialNumber } }));
+};
+
+// Find the remembered port in the list of connected ports, undefined = not connected (or not sure which one)
+const findSavedPort = portList => {
+    const saved = getSavedPorts()[boardId];
+    if (!saved) return undefined;
+    const same = portList.filter(port => port.vendorId === saved.vendorId && port.productId === saved.productId);
+    const samePath = same.find(port => port.path === saved.path);
+    if (!saved.vendorId) return samePath; // not a USB port, only the name is known
+    return (saved.serialNumber && same.find(port => port.serialNumber === saved.serialNumber))
+        || samePath
+        || (same.length === 1 ? same[0] : undefined); // other USB socket: the COM number is new
+};
+
 let showPortSelect = () => {
     return (new Promise(async (resolve, reject) => {
         $("#port-list").html("");
-        for (let port of (await serialAPI.list())) {
-            $("#port-list").append(`<li data-port="${port.path}"><i class="fab fa-usb"></i> ${port.path} - ${port.manufacturer}</li>`);
+        const portList = (await serialAPI.list()).filter(port => !isInternalPort(port));
+        for (let port of portList) {
+            $("#port-list").append(`<li data-port="${port.path}"><i class="fab fa-usb"></i> ${portDisplayName(port)} (${port.path})</li>`);
+        }
+        if (portList.length === 0) {
+            $("#port-list").append(`<div style="padding: 10px">No board found. Check the USB cable, then open this window again.</div>`);
         }
 
         $("#port-list > li").click(function() {
-            $("#github-repository-list > li").removeClass("active");
+            $("#port-list > li").removeClass("active");
             $(this).addClass("active");
         });
 
-        $("#port-select-button").click(function() {
+        $("#port-select-button").off("click").click(function() {
             let select_port = $("#port-list > li.active").attr("data-port");
             if (select_port) {
+                savePort(portList.find(port => port.path === select_port));
+                autoConnectFlag = true; // from now on connect by itself
                 resolve(select_port);
             } else {
                 reject("not_select");
@@ -182,19 +237,9 @@ let serialConnectElectron = async (portName = "", autoConnect = false, uploadMod
             sharedObj.dashboardWin.webContents.send("serial-status", "disconnect");
         }
         serialPort = null;
-        term.dispose();
-        term = null;
     });
 
-    term = new Terminal();
-    if (!fitAddon) fitAddon = new FitAddon.FitAddon();
-    term.loadAddon(fitAddon);
-    term.open($("#terminal > section")[0]);
-    try {
-        fitAddon.fit();
-    } catch(e) {
-        
-    }
+    getTerminal();
 
     serialPort.on("data", (chunk) => {
         if (!firmwareUpdateMode) {
@@ -209,10 +254,6 @@ let serialConnectElectron = async (portName = "", autoConnect = false, uploadMod
         } else {
             inputBuffer = inputBuffer.concat(Array.from(chunk));
         }
-    });
-
-    term.onData((data) => {
-        writeSerial(data);
     });
 
     $("#disconnect-device").show();
@@ -898,12 +939,9 @@ $("#upload-program").click(async function() {
     console.log(code);
     const { isArduinoPlatform } = boards.find(board => board.id === boardId);
     if (isArduinoPlatform) {
-        // $("#upload-console-log").html("");
-        if (+localStorage.getItem("show-console-upload") !== -1) {
-            $("#arduino-console-dialog .title").text("Uploading...");
-            ShowDialog($("#arduino-console-dialog"));
-        }
-        arduinoConsoleTerm.clear();
+        // The whole log goes to the terminal, no window pops up
+        showTerminal();
+        arduinoConsoleTerm.title("Uploading...");
     }
     try {
         if (!isArduinoPlatform) {
@@ -924,19 +962,24 @@ $("#upload-program").click(async function() {
 
         timeDiff = (new Date()).getTime() - t0;
         console.log("Time:", timeDiff, "ms");
-        NotifyS("Upload Successful");
         statusLog(`Upload successful with ${timeDiff} mS`);
         if (isArduinoPlatform) {
-            $("#arduino-console-dialog .title").text("Upload Successful");
+            arduinoConsoleTerm.success("Upload Successful");
+        } else {
+            NotifyS("Upload Successful");
         }
     } catch(e) {
         $("#upload-log-dialog .title").text("Upload Fail");
-        NotifyE("Upload Fail !");
-        statusLog(`Upload fail because ${e}`);
         console.warn(e);
         if (isArduinoPlatform) {
-            ShowDialog($("#arduino-console-dialog")); // show upload dialog
-            $("#arduino-console-dialog .title").text("Upload Fail");
+            // arduino-cli errors ({ stdout, stderr }) are already in the terminal
+            const reason = (e?.stderr !== undefined) ? "" : String(e?.message || e);
+            statusLog(`Upload fail${reason ? " because " + reason : ", see the terminal"}`);
+            if (reason) arduinoConsoleTerm.writeln(reason);
+            arduinoConsoleTerm.fail("Upload Fail");
+        } else {
+            NotifyE("Upload Fail !");
+            statusLog(`Upload fail because ${e}`);
         }
     }
     
@@ -1036,6 +1079,8 @@ let findIncludeModuleNameInCode = (code) => {
 $("#connect-device").click(async () => {
     if (!serialPort) {
         if (await serialConnect()) {
+            if (boards.find(board => board.id === boardId)?.isArduinoPlatform) return; // no MicroPython on this board
+
             let okFlag;
             okFlag = false;
             for (let i=0;i<100;i++) {

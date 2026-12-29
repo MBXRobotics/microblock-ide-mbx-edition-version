@@ -840,18 +840,21 @@ let timerAutoConnect = null;
 let autoConnectCheck = async () => {
     if (autoConnectFlag && boardId && isElectron && !serialPort && deviceMode === MODE_REAL_DEVICE) {
         let board = boards.find(board => board.id === boardId);
-        let usbInfo = board.usb[0];
-        let portList = await serialAPI.list();
+        let usbInfo = board?.usb?.[0];
+        let portList = await serialAPI.list().catch(() => null);
         if (portList) {
-            let port = portList.find(info => info.productId === usbInfo.productId && info.vendorId === usbInfo.vendorId);
-            if (port) {
+            // The port chosen last time for this board, else a port with the USB id of the board
+            let port = findSavedPort(portList)
+                || (usbInfo && portList.find(info => info.productId === usbInfo.productId && info.vendorId === usbInfo.vendorId));
+            // Check again: an upload or the port window may have started while the list was loading
+            if (port && autoConnectFlag && !serialPort && !$("#port-select-dialog").is(":visible")) {
                 // console.log(port);
                 serialConnectElectron(port.path, true);
             }
         }
     }
     if (timerAutoConnect) clearTimeout(timerAutoConnect);
-    timerAutoConnect = setTimeout(autoConnectCheck, autoConnectFlag ? 500 : 5000);
+    timerAutoConnect = setTimeout(autoConnectCheck, 500);
 };
 if (isElectron) {
     autoConnectCheck();

@@ -193,6 +193,22 @@ async function arduino_check_and_install_library(depends) {
     }
 }
 
+// The files of a sketch: { "sketch.ino": code, "kit_lcd.h": "...", ... }
+// Drivers come from Blockly.arduinoFiles (made by the blocks of the board), only the included ones are added
+function arduinoSketchFiles(code) {
+    const drivers = Blockly.arduinoFiles || {};
+    const files = { "sketch.ino": code };
+    const add = text => {
+        for (const [, name] of text.matchAll(/^\s*#include\s*"([^"]+)"/gm)) {
+            if (files[name] || !Object.prototype.hasOwnProperty.call(drivers, name)) continue;
+            files[name] = drivers[name];
+            add(drivers[name]); // a driver can need another driver
+        }
+    };
+    add(code);
+    return files;
+}
+
 async function arduino_upload(code) {
     if (arduino_is_busy) {
         throw "Arduino init now, wait finish at soon~"
@@ -201,6 +217,9 @@ async function arduino_upload(code) {
     const { skipSerialPortSelect } = boards.find(board => board.id === boardId);
 
     let portName = serialPort?.path || null;
+    if (!portName && autoConnectFlag) { // not connected yet, but the port chosen last time is there
+        portName = findSavedPort(await serialAPI.list())?.path || null;
+    }
     if (!portName && !skipSerialPortSelect) {
         try {
             portName = await showPortSelect();
@@ -233,33 +252,33 @@ async function arduino_upload(code) {
     deleteFolderRecursive(ARDUINO_SKETCH_PATH);
     fs.mkdirSync(ARDUINO_SKETCH_PATH, { recursive: true });
 
-    // write .ino file
-    fs.writeFileSync(path.normalize(ARDUINO_SKETCH_PATH + "/sketch.ino"), code, {
-      encoding: "utf8",
-    });
+    // write sketch.ino and the driver files it includes
+    for (const [name, content] of Object.entries(arduinoSketchFiles(code))) {
+        fs.writeFileSync(path.normalize(ARDUINO_SKETCH_PATH + "/" + name), content, {
+            encoding: "utf8",
+        });
+    }
 
     const { fqbn, board_option } = boards.find(board => board.id === boardId);
 
     // Disconnect Serial port
     const beforeAutoConnectFlag = autoConnectFlag;
+    autoConnectFlag = false; // keep the port free for the upload
     if (serialPort) {
-        autoConnectFlag = false;
         serialPort.close();
         serialPort = null;
     }
 
-    // Build
-    statusLog(`Building`);
-    await runGetOutput(`"${ARDUINO_CLI_PATH}" ${ARDUINO_CLI_OPTION} compile -b ${fqbn}${(board_option && ` --board-options "${board_option}"`) || ""} "${ARDUINO_SKETCH_PATH}" -v`);
-
-    // Upload
-    statusLog(`Uploading`);
     try {
+        // Build
+        statusLog(`Building`);
+        await runGetOutput(`"${ARDUINO_CLI_PATH}" ${ARDUINO_CLI_OPTION} compile -b ${fqbn}${(board_option && ` --board-options "${board_option}"`) || ""} "${ARDUINO_SKETCH_PATH}" -v`);
+
+        // Upload
+        statusLog(`Uploading`);
         await runGetOutput(`"${ARDUINO_CLI_PATH}" ${ARDUINO_CLI_OPTION} upload -b ${fqbn} -p ${portName}${(board_option && ` --board-options "${board_option}"`) || ""} "${ARDUINO_SKETCH_PATH}" -v`);
-    } catch(e) {
-        throw e;
     } finally {
-        // Connact Serial again
+        // Connect Serial again, also when the build fails
         autoConnectFlag = beforeAutoConnectFlag;
         autoConnectCheck();
     }

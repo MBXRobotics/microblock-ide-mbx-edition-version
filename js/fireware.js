@@ -262,15 +262,16 @@ $("#install-firmware-button").click(async () => {
             $("#firmware-upgrade-dialog .close-btn").show();
         } else {
             let comPort;
+            const beforeAutoConnectFlag = autoConnectFlag;
             if (serialPort) {
                 comPort = serialPort.path;
-                beforeAutoConnectFlag = autoConnectFlag;
                 autoConnectFlag = false;
                 serialPort.close();
             } else {
                 try {
                     console.log("Show");
                     comPort = await showPortSelect();
+                    autoConnectFlag = false; // keep the port free for esptool
                     console.log(comPort);
                 } catch(e) {
                     return;
@@ -340,6 +341,7 @@ $("#install-firmware-button").click(async () => {
                 if (code === 0) {
                     serialConnectElectron(comPort);
                 }
+                autoConnectFlag = beforeAutoConnectFlag;
             });
         }
     } else if (chipId.indexOf("RP2") >= 0) {
