@@ -1,6 +1,6 @@
 {
   "name": "mblock-mbx",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Microblock IDE (MBX Edition) - offline version",
   "main": "main.js",
   "scripts": {
@@ -50,9 +50,26 @@
     "asar": false,
     "npmRebuild": false,
     "files": [
-      "!Arduino/*"
+      "!Arduino{,/**/*}",
+      "!handbook{,/**/*}",
+      "!*.mby",
+      "!*.png",
+      "!build-mac.sh",
+      "!bin/arduino-cli/settings.yaml"
     ],
     "win": {
+      "extraResources": [
+        {
+          "from": "Arduino",
+          "to": "app/Arduino",
+          "filter": [
+            "packages/**/*",
+            "package_index.json*",
+            "package_staging_index.json*",
+            "library_index.json*"
+          ]
+        }
+      ],
       "target": "nsis",
       "icon": "build/favicon.ico",
       "artifactName": "Microblock-IDE-MBX-Edition-Setup-${version}-x64.${ext}"
