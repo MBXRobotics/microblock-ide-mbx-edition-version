@@ -7,12 +7,14 @@ const arduin_cli_name = {
 if (typeof path === "undefined") { // non electron handle
     path = null;
 }
-// Installed app (Windows: AppData\Local, macOS: inside the .app bundle) -> keep Arduino data in the user's app-data folder
-const isInstalledVersion = (sharedObj?.rootPath?.indexOf("\\AppData\\Local") > 0) || (sharedObj?.rootPath?.indexOf(".app/Contents/Resources") > 0) || false;
+// Installed app (in any folder) -> keep settings, sketch and downloads in the user's app-data folder
+const isInstalledVersion = (typeof remote !== "undefined" && remote?.app?.isPackaged) || (sharedObj?.rootPath?.indexOf("\\AppData\\Local") > 0) || (sharedObj?.rootPath?.indexOf(".app/Contents/Resources") > 0) || false;
 const USERDATA_PATH = isInstalledVersion ? remote?.app?.getPath('userData') : path?.normalize(sharedObj.rootPath + "/..");
 
 const ARDUINO_HOME_PATH = isInstalledVersion ? USERDATA_PATH : path?.normalize(USERDATA_PATH + "/Arduino");
-const ARDUINO_DATA_PATH = ARDUINO_HOME_PATH;
+// The Windows installer includes the Arduino AVR compiler (see "extraResources" in package.json), so Uno / Nano / Mega work without internet
+const ARDUINO_BUNDLED_PATH = path?.normalize(sharedObj.rootPath + "/../Arduino");
+const ARDUINO_DATA_PATH = (isInstalledVersion && nodeFS?.existsSync(ARDUINO_BUNDLED_PATH + "/packages/arduino/hardware/avr")) ? ARDUINO_BUNDLED_PATH : ARDUINO_HOME_PATH;
 const ARDUINO_DOWNLOAD_PATH = path?.normalize(ARDUINO_HOME_PATH + "/staging");
 const ARDUINO_USER_PATH = path?.normalize(ARDUINO_HOME_PATH + "/user");
 
